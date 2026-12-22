@@ -94,6 +94,63 @@ def _module_ids_matching(needles: tuple[str, ...]) -> list[str]:
     return ids
 
 
+# --------------------------------------------------------------------------- EasyEffects device settings
+EE_OUT_SCHEMA = "com.github.wwmm.easyeffects.streamoutputs"
+EE_IN_SCHEMA = "com.github.wwmm.easyeffects.streaminputs"
+EE_OUT_DEVICE_KEY = "output-device"
+EE_IN_DEVICE_KEY = "input-device"
+
+
+def _gsettings(*args: str, timeout: float = 5.0) -> tuple[int, str]:
+    try:
+        out = subprocess.run(["gsettings", *args], text=True, capture_output=True, timeout=timeout)
+        return out.returncode, (out.stdout + out.stderr).strip()
+    except Exception as e:
+        return 1, str(e)
+
+
+def _gsettings_get(schema: str, key: str) -> str:
+    code, out = _gsettings("get", schema, key)
+    if code != 0:
+        return ""
+    val = out.strip()
+    if len(val) >= 2 and val[0] == val[-1] and val[0] in "'\"":
+        val = val[1:-1]
+    return val
+
+
+def _gsettings_set(schema: str, key: str, value: str) -> bool:
+    code, _ = _gsettings("set", schema, key, value)
+    return code == 0
+
+
+def _is_stale_device(name: str) -> bool:
+    return name.startswith("dsv_voice_")
+
+
+def _ee_device_settings() -> dict[str, str]:
+    return {
+        "output_device": _gsettings_get(EE_OUT_SCHEMA, EE_OUT_DEVICE_KEY),
+        "input_device": _gsettings_get(EE_IN_SCHEMA, EE_IN_DEVICE_KEY),
+    }
+
+
+def _repair_stale_ee_devices(saved: dict[str, Any] | None = None) -> None:
+    """Point EasyEffects' stored devices back at real devices when they are stale dsv_voice_*."""
+    ee_saved = (saved or {}).get("ee_devices") or {}
+    pairs = (
+        (EE_OUT_SCHEMA, EE_OUT_DEVICE_KEY, str(ee_saved.get("output_device", "")), "sink"),
+        (EE_IN_SCHEMA, EE_IN_DEVICE_KEY, str(ee_saved.get("input_device", "")), "source"),
+    )
+    for schema, key, saved_val, kind in pairs:
+        cur = _gsettings_get(schema, key)
+        if not _is_stale_device(cur):
+            continue
+        target = saved_val if saved_val and not _is_stale_device(saved_val) else _get_default(kind)
+        if target:
+            _gsettings_set(schema, key, target)
+
+
 def _source_exists(name: str) -> bool:
     return any(n == name for n, _ in _short_list("sources"))
 
@@ -221,6 +278,7 @@ def _pause_easyeffects() -> tuple[bool, bool]:
 
 def _resume_easyeffects() -> bool:
     """Restart EasyEffects in the background and wait for its virtual sink."""
+    _repair_stale_ee_devices()
     service, gui = _ee_processes()
     if service or gui:
         # already running; give the sink a moment if it is still starting
@@ -285,6 +343,11 @@ def cleanup_stale(*, restore: bool = True) -> None:
         ids.add(str(saved["module_id"]))
     for mid in ids:
         _pactl("unload-module", mid)
+
+    if restore:
+        # Restore EasyEffects' own device settings, or at least replace stale
+        # dsv_voice_* values with the real devices, before EE is restarted.
+        _repair_stale_ee_devices(saved)
 
     if restore and saved.get("ee_paused"):
         ok = _resume_easyeffects()
@@ -365,12 +428,14 @@ class EchoCancel:
             return self.route
 
         ee_paused = False
+        ee_devices = _ee_device_settings() if _effects_sink_present() else {}
         if _effects_sink_present():
             ok, attempted = _pause_easyeffects()
             if not attempted:
                 return fallback("EasyEffects is running and can't be paused for echo cancellation. Playing directly through it instead.")
             if not ok or _effects_sink_present():
                 if attempted:
+                    _repair_stale_ee_devices({"ee_devices": ee_devices})
                     _resume_easyeffects()
                 return fallback("EasyEffects could not be paused cleanly for echo cancellation. Playing directly through it instead.")
             ee_paused = True
@@ -390,6 +455,7 @@ class EchoCancel:
             # EE often hides the real output behind easyeffects_sink: now that it is gone,
             # re-check headphones (BT/wired) before loading echo cancellation.
             if _looks_like_headphones(snk):
+                _repair_stale_ee_devices({"ee_devices": ee_devices})
                 _resume_easyeffects()
                 self._active = False
                 self.route = AudioRoute(
@@ -402,11 +468,12 @@ class EchoCancel:
                 return self.route
             if not _source_exists(src) or not _sink_exists(snk):
                 if ee_paused:
+                    _repair_stale_ee_devices({"ee_devices": ee_devices})
                     _resume_easyeffects()
                 return fallback("No usable microphone or output device was found after pausing EasyEffects.")
 
         # Record originals before touching any device so a crash is recoverable.
-        _save_state({"source": src, "sink": snk, "ee_paused": ee_paused})
+        _save_state({"source": src, "sink": snk, "ee_paused": ee_paused, "ee_devices": ee_devices})
 
         module_id = ""
 
@@ -422,6 +489,7 @@ class EchoCancel:
             except Exception:
                 pass
             if ee_paused:
+                _repair_stale_ee_devices({"ee_devices": ee_devices})
                 _resume_easyeffects()
             return fallback(message)
 
@@ -450,6 +518,7 @@ class EchoCancel:
         _save_state({
             "source": src, "sink": snk, "module_id": module_id,
             "aec_source": AEC_SOURCE, "aec_sink": AEC_SINK, "ee_paused": ee_paused,
+            "ee_devices": ee_devices,
         })
         self._active = True
         msg = ("Echo cancellation active (PipeWire WebRTC; EasyEffects paused while running)."

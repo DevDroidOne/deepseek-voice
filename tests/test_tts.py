@@ -1,6 +1,7 @@
 import numpy as np
 
-from app.tts import _normalize_loudness
+from app.config import Settings
+from app.tts import TTSPlayer, _normalize_loudness, TTSEngine
 
 
 def _db(x: np.ndarray) -> float:
@@ -15,9 +16,9 @@ def test_loudness_normalizes_quiet_speech_to_target():
     raw_db = _db(x)
     y = _normalize_loudness(x)
     assert raw_db < -22.0
-    assert abs(_db(y) - (-17.0)) < 1.2
+    assert abs(_db(y) - (-21.0)) < 1.2
     assert float(np.max(np.abs(y))) <= 0.9701
-    assert float(np.max(np.abs(y))) > 0.6  # meaningfully louder than the raw signal
+    assert _db(y) > raw_db + 1.5  # meaningfully louder than the raw signal
     assert len(y) == len(x)
 
 
@@ -26,8 +27,20 @@ def test_loudness_soft_limits_high_peaks_without_clipping():
     x = (0.95 * np.sign(np.sin(2 * np.pi * 3 * t)) * np.abs(np.sin(2 * np.pi * 3 * t)) ** 0.05).astype(np.float32)
     y = _normalize_loudness(x)
     assert float(np.max(np.abs(y))) <= 0.9701
-    assert abs(_db(y) - (-17.0)) < 1.5
+    assert abs(_db(y) - (-21.0)) < 1.5
     assert np.isfinite(y).all()
+
+
+def test_default_voice_loudness_is_gentle():
+    s = Settings()
+    s.validate()
+    assert s.volume == 0.75
+    # TTSPlayer's own fallback default must match the gentle settings default.
+    p = TTSPlayer(TTSEngine())
+    try:
+        assert p._volume == 0.75
+    finally:
+        p.close()
 
 
 def test_player_reuses_one_pacat_per_turn_and_stops_on_barge_in(tmp_path, monkeypatch):

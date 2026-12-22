@@ -40,15 +40,16 @@ def _trim_silence(samples: np.ndarray, sr: int, threshold: float = 2e-4, pad: fl
     return samples[a:b]
 
 
-def _normalize_loudness(samples: np.ndarray, *, target_db: float = -17.0,
+def _normalize_loudness(samples: np.ndarray, *, target_db: float = -21.0,
                         knee: float = 0.72, ceiling: float = 0.97,
                         max_gain: float = 3.2) -> np.ndarray:
-    """Lift Kokoro's quiet raw output to a comfortable speech loudness.
+    """Bring Kokoro's quiet raw output to a comfortable, non-startling speech loudness.
 
     Kokoro sentences come out around -22 dBFS RMS with peaks under 0.9.  We
-    normalize RMS to about -17 dBFS (roughly 2x the amplitude, +6 dB) and use a
-    smooth tanh limiter above 0.72 so peaks stay below the 0.97 ceiling without
-    hard clipping.  Silence is left untouched.
+    normalize RMS to about -21 dBFS (kept deliberately gentle because the app
+    plays through digital outputs that can be at 100%) and use a smooth tanh
+    limiter above 0.72 so peaks stay below the 0.97 ceiling without hard
+    clipping.  Silence is left untouched.
     """
     if samples.size == 0:
         return samples
@@ -135,7 +136,7 @@ class TTSPlayer:
         self._on_first_audio: Callable[[int], None] | None = None
         self._voice = "af_heart"
         self._speed = 1.05
-        self._volume = 0.86
+        self._volume = 0.75
         self._auto_language = True
         self._closing = False
         self._last_pacat_error = ""
@@ -149,7 +150,7 @@ class TTSPlayer:
     def set_sink(self, sink: str | None) -> None:
         self.sink = sink or None
 
-    def begin(self, *, voice: str = "af_heart", speed: float = 1.05, volume: float = 1.0,
+    def begin(self, *, voice: str = "af_heart", speed: float = 1.05, volume: float = 0.75,
               auto_language: bool = True, on_done: Callable[[int], None] | None = None,
               on_first_audio: Callable[[int], None] | None = None) -> int:
         """Start a new spoken response, cancelling anything still queued/playing."""

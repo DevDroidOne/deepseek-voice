@@ -77,7 +77,7 @@ class Settings:
     # --- voice / TTS -------------------------------------------------------
     voice: str = "af_heart"
     speed: float = 1.05
-    volume: float = 1.0
+    volume: float = 0.75             # gentle default so the first spoken line cannot startle
     auto_language_voice: bool = True
 
     # --- conversation / STT ------------------------------------------------

@@ -5,7 +5,7 @@ work through a physics, math, or language lesson. It listens, answers out loud i
 natural local voice, lets you interrupt mid-sentence, searches the web in the background,
 looks at your screen or book page, and draws diagrams and formulas on a **Study Board**.
 
-Version **0.2.0** · Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+Version **0.3.0** · Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
 
 > **Unofficial project.** DeepSeek Voice is independent and is not affiliated with,
 > endorsed by, or sponsored by DeepSeek, OpenCode, Anthropic, or the PolyForm Project.
@@ -57,13 +57,17 @@ captures, imported documents, study memory) and `logs/`. See [Privacy](#privacy)
 
 - **Hands-free open mic + barge-in:** just talk; interrupt while the assistant is
   thinking or speaking. Optional PipeWire echo cancellation lets barge-in work through
-  speakers (pauses EasyEffects while running and restores audio routing on quit).
+  speakers (pauses EasyEffects while running, restores audio routing and EasyEffects'
+  real-device settings on quit).
 - **Push-to-talk and hotkeys:** hold **F8** to talk, **F9** to capture the screen,
   **F10** to take a webcam photo of a book page, **Esc** to stop the assistant.
 - **Local neural voice:** Kokoro-82M ONNX on CPU, 24 kHz, many voices and languages,
-  speed/loudness controls, optional auto language voice switching.
+  speed/loudness controls (defaults to a gentle 75% loudness), optional auto language
+  voice switching.
 - **Model modes:** Auto, Fast (Flash Fast), Flash, and optional Sonnet. Settings control
-  chat reasoning effort, research model, board-drawing model, and drawing effort.
+  chat reasoning effort, research model, board-drawing model, and drawing effort. The
+  research and board-drawing model settings are independent: research stays on Flash in
+  Auto by default while drawings default to Sonnet.
 - **Background sub-agents:** web research and board drawing run in their own OpenCode
   sessions while you keep talking. Research reports cite sources and recover from empty
   or interrupted replies.

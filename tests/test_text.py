@@ -77,7 +77,11 @@ def test_chunker_reads_display_math_across_newlines():
 
 def test_for_speech_units_matrices_primes_and_math_commands():
     assert for_speech("Acceleration is 9.8 m/s^2.") == "Acceleration is 9.8 meters per second squared."
+    assert for_speech("Acceleration is 9.8 m/s².") == "Acceleration is 9.8 meters per second squared."
     assert for_speech(r"$m/s^2$") == "meters per second squared"
+    assert for_speech("The area is 5 km^2.") == "The area is 5 kilometers squared."
+    assert for_speech("The volume is 3 cm^3 and 4 cm³.") == "The volume is 3 centimeters cubed and 4 centimeters cubed."
+    assert for_speech("The rate is 2 kHz^2.") == "The rate is 2 kilohertz squared."
     assert for_speech("km/h and kg/m^3") == "kilometers per hour and kilograms per cubic meter"
     assert for_speech("25°C and 77°F") == "25 degrees Celsius and 77 degrees Fahrenheit"
     assert for_speech(r"$\begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix}$") == "2 by 2 matrix: row 1, 0; row 0, 1"

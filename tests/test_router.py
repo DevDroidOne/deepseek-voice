@@ -103,6 +103,26 @@ def test_research_requests_are_background_and_flash():
     assert d3.research is True and d3.tier == "fast" and d3.research_tier == "fast"
 
 
+def test_research_model_setting_is_not_overridden_by_default_drawing_sonnet():
+    # Regression: Settings.drawing_agent defaults to "sonnet" for drawings, but
+    # background research must still follow the Research setting (default follow
+    # -> the chat model, Flash in Auto), not silently use Sonnet.
+    d = route("Look up the mass of the electron.", drawing_agent="sonnet", agent_model="follow")
+    assert d.research and d.research_tier == "balanced" and d.sub_tier == "sonnet"
+    assert "Sonnet" not in d.reason
+    d2 = route("Look up the mass of the electron.", drawing_agent="sonnet", agent_model="flash")
+    assert d2.research_tier == "balanced" and d2.sub_tier == "sonnet"
+    d3 = route("Look up the mass of the electron.", drawing_agent="flash", agent_model="sonnet")
+    assert d3.research_tier == "sonnet" and d3.sub_tier == "balanced"
+    d4 = route("Draw a free-body diagram of a block.", drawing_agent="follow", agent_model="flash")
+    assert d4.sub_tier == "balanced"
+    d5 = route("Draw a free-body diagram of a block.", drawing_agent="follow", agent_model="sonnet")
+    assert d5.sub_tier == "sonnet"
+    # Quick lookups keep the fast chat tier when research follows the chat model.
+    d6 = route("Quick answer: look up the mass of the electron.", drawing_agent="sonnet")
+    assert d6.tier == d6.research_tier == "fast" and d6.sub_tier == "sonnet"
+
+
 def test_research_detection():
     assert is_research_request("Search the web for the latest Mars rover news.")
     assert is_research_request("What's the latest on the Mars rover?")

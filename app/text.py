@@ -62,7 +62,10 @@ _UNIT_EXP = {"2": " squared", "3": " cubed", "²": " squared", "³": " cubed"}
 _UNIT_SLASH_RE = re.compile(
     r"(?<![A-Za-z])([A-Za-z]+)\s*/\s*([A-Za-z]+)(?:\s*\^\s*\{?\s*([23])\s*\}?|([²³]))?(?![A-Za-z0-9])"
 )
-_UNIT_POW_RE = re.compile(r"(?<![A-Za-z])(km|cm|mm|kg|mg|ms|Hz|kHz|MHz|GHz|mol)\s*\^\s*\{?\s*([23])\s*\}?(?![A-Za-z])")
+_UNIT_POW_RE = re.compile(
+    r"(?<![A-Za-z])(km|cm|mm|kg|mg|ms|Hz|kHz|MHz|GHz|mol)\s*(?:\^\s*\{?\s*([23])\s*\}?|([²³]))(?![A-Za-z])"
+)
+_SUPERSCRIPT_DIGIT = {"²": "2", "³": "3"}
 
 
 def _units_to_speech(s: str) -> str:
@@ -74,7 +77,7 @@ def _units_to_speech(s: str) -> str:
         nt = _UNIT_WORDS[num] if num != "m" else "meters"
         singular = (_UNIT_WORDS[den] if den != "m" else "meters")
         singular = singular[:-1] if singular.endswith("s") else singular
-        exp = m.group(3) or m.group(4)
+        exp = m.group(3) or _SUPERSCRIPT_DIGIT.get(m.group(4) or "", "")
         if exp == "2":
             return f" {nt} per {singular} squared "
         if exp == "3":
@@ -82,10 +85,10 @@ def _units_to_speech(s: str) -> str:
         return f" {nt} per {singular} "
 
     def power(m: re.Match[str]) -> str:
-        unit, exp = m.group(1), m.group(2)
+        unit = m.group(1)
+        exp = m.group(2) or _SUPERSCRIPT_DIGIT.get(m.group(3) or "", "")
         words = _UNIT_WORDS.get(unit, unit)
-        base = words[:-1] if words.endswith("s") else words
-        return f" {base}{_UNIT_EXP.get(exp, '')}s "
+        return f" {words}{_UNIT_EXP.get(exp, '')} "
 
     s = _UNIT_SLASH_RE.sub(slash, s)
     s = _UNIT_POW_RE.sub(power, s)

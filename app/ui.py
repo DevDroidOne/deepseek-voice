@@ -1260,7 +1260,7 @@ class SettingsDialog(QDialog):
         self.loud = QSlider(Qt.Horizontal)
         self.loud.setRange(50, 100)
         self.loud.setSingleStep(1)
-        self.loud.setToolTip("Output level of the assistant's voice (100% is loudness-normalized speech)")
+        self.loud.setToolTip("Output level of the assistant's voice (default 75%; 100% is loudness-normalized speech)")
         loud_row.addWidget(self.loud, 1)
         self.loud_label = QLabel("100%")
         self.loud_label.setFixedWidth(44)

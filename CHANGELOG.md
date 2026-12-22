@@ -2,6 +2,23 @@
 
 All notable changes to DeepSeek Voice are recorded here.
 
+## 0.3.0 — 2026-12-23
+
+- Safer audio restore: EasyEffects is repointed at real input/output devices when it
+  was left holding a removed echo-cancellation virtual device, both on a normal quit
+  and when recovering stale routing without saved state.
+- Gentler default voice loudness: fresh installs start at 75% volume and Kokoro speech
+  is normalized about 4 dB quieter, so the first spoken line cannot startle when a
+  digital output is at full scale. Existing loudness settings can still be raised in
+  the panel; system volumes are never touched.
+- Research and board drawings now follow their own model settings independently:
+  background research respects the Research setting (Flash in Auto by default) even
+  though board drawings default to Sonnet.
+- Spoken units fix malformed phrases for powered units such as `km^2`, `cm^3` and
+  `m/s²` ("kilometers squared", "centimeters cubed", "meters per second squared").
+- Tests for the above, including regression coverage for the research model default
+  and the deselected drawing-effort test node (now running under its current name).
+
 ## 0.2.0 — 2026-12-22
 
 - Drawing replies no longer claim the user can see a drawing while it is still being

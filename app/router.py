@@ -795,16 +795,27 @@ def route(text: str, *, ui_override: str = "auto", has_image: bool = False,
         tier, reason, hard = _classify(cleaned, has_image=has_image, has_docs=has_docs,
                                        budget_saver=budget_saver)
 
-    # Sub-agents: an explicit "ask Sonnet" wins, then the settings, then the chat model.
+    # Sub-agents: research follows the Research setting (or the chat model when
+    # set to "follow"); drawings follow the Board drawings setting, where
+    # "follow" means the same model as research. An explicit "ask Sonnet" wins
+    # for that request.
     if override == "sonnet":
-        use_sonnet = True
-    elif drawing_agent != "follow":
-        use_sonnet = drawing_agent == "sonnet"
-    else:
-        use_sonnet = (agent_model == "sonnet"
-                      or (agent_model == "follow" and tier == "sonnet"))
-    sub_tier = "sonnet" if use_sonnet else "balanced"
-    research_tier = sub_tier if (use_sonnet or tier == "sonnet") else tier
+        research_tier = "sonnet"
+    elif agent_model == "sonnet":
+        research_tier = "sonnet"
+    elif agent_model == "flash":
+        research_tier = "balanced"
+    else:  # follow the chat model (including Flash Fast for quick lookups)
+        research_tier = tier
+
+    if override == "sonnet":
+        sub_tier = "sonnet"
+    elif drawing_agent == "sonnet":
+        sub_tier = "sonnet"
+    elif drawing_agent == "flash":
+        sub_tier = "balanced"
+    else:  # same as research
+        sub_tier = research_tier if research_tier in ("fast", "balanced", "sonnet") else "balanced"
     if research:
         if research_tier == "sonnet":
             reason = "Background web research with Sonnet"
