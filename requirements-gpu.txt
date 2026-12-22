@@ -1,0 +1,5 @@
+# Optional NVIDIA CUDA libraries for faster-whisper on GPU (large download).
+# CPU-only installs can skip this file; Whisper falls back to CPU automatically.
+nvidia-cublas-cu12==12.9.3.13
+nvidia-cuda-nvrtc-cu12==12.9.86
+nvidia-cudnn-cu12==9.29.0.40
