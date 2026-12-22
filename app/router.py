@@ -105,7 +105,10 @@ _STATUS_RE = re.compile(
     r"\b(?:are you (?:done|finished|still (?:working|researching|looking|searching))"
     r"|what did you find|did you find (?:it|anything|something)|any luck|anything yet"
     r"|what do you have(?: for me)?|how(?:'s| is) (?:the |that )?(?:research|lookup|look up|search)"
-    r"|what(?:'s| is) taking so long|still (?:working|researching|looking))\b",
+    r"|what(?:'s| is) taking so long|still (?:working|researching|looking)"
+    r"|what are you (?:doing|drawing|sketching|working on)"
+    r"|how(?:'s| is) (?:the |that )?(?:drawing|sketch|research|lookup|look up|search) (?:going|coming along)"
+    r"|is (?:it|that|the (?:drawing|sketch|page)) (?:done|ready|finished)(?: yet)?)\b",
     re.IGNORECASE,
 )
 

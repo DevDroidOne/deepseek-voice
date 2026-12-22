@@ -105,6 +105,50 @@ class ActionMarkerFilter:
         self._buf = ""
         self.found: list[dict[str, Any]] = []
         self._raw_found: list[str] = []
+        self._ws = ""              # trailing whitespace not emitted yet
+        self._emitted = False      # any visible non-whitespace emitted
+        self._after_marker = False
+        self._before_ws = ""
+
+    @staticmethod
+    def _gap(before: str, after: str) -> str:
+        """Whitespace left between text on both sides of removed markers."""
+        if "\n" in before or "\n" in after:
+            return "\n\n" if ("\n\n" in before or "\n\n" in after) else "\n"
+        return " " if (before or after) else ""
+
+    def _plain(self, text: str, out: list[str]) -> None:
+        if not text:
+            return
+        core = text.strip()
+        if not core:
+            self._ws += text
+            return
+        i = text.find(core)
+        lead, trail = text[:i], text[i + len(core):]
+        if self._after_marker:
+            gap = ""
+            if self._emitted:
+                gap = self._gap(self._before_ws, self._ws + lead)
+            self._before_ws = ""
+            self._after_marker = False
+            self._ws = ""
+            out.append(gap)
+            self._emitted = True
+            out.append(core)
+            self._ws = trail
+        else:
+            out.append(self._ws)
+            out.append(lead)
+            out.append(core)
+            self._emitted = True
+            self._ws = trail
+
+    def _marker_removed(self) -> None:
+        if not self._after_marker:
+            self._before_ws = self._ws
+            self._after_marker = True
+        self._ws = ""
 
     def feed(self, text: str) -> str:
         if not text:
@@ -117,20 +161,20 @@ class ActionMarkerFilter:
                 # Hold a trailing '[' that may be the start of a split marker.
                 hold = 1 if self._buf.endswith("[") else 0
                 if hold:
-                    out.append(self._buf[:-1])
+                    self._plain(self._buf[:-1], out)
                     self._buf = "["
                 else:
-                    out.append(self._buf)
+                    self._plain(self._buf, out)
                     self._buf = ""
                 break
             if idx:
-                out.append(self._buf[:idx])
+                self._plain(self._buf[:idx], out)
                 self._buf = self._buf[idx:]
             end = self._buf.find("]]", 2)
             if end == -1:
                 if len(self._buf) > 800 or "\n\n" in self._buf:
                     # Not a marker: release the bracket and keep scanning.
-                    out.append(self._buf[:1])
+                    self._plain(self._buf[:1], out)
                     self._buf = self._buf[1:]
                     continue
                 break
@@ -140,23 +184,34 @@ class ActionMarkerFilter:
             if parsed is not None and len(self.found) < MAX_ACTIONS:
                 self.found.append(parsed)
                 self._raw_found.append(token)
+                self._marker_removed()
             else:
-                out.append(token)
+                self._plain(token, out)
         return "".join(out)
 
     def flush(self) -> str:
         rest = self._buf
         self._buf = ""
-        if not rest:
-            return ""
-        if is_action_token(rest):
-            if len(self.found) < MAX_ACTIONS:
-                parsed = parse_marker_token(rest)
-                if parsed is not None:
-                    self.found.append(parsed)
-                    self._raw_found.append(rest)
-            return ""
-        return rest
+        out: list[str] = []
+        if rest:
+            if is_action_token(rest):
+                if len(self.found) < MAX_ACTIONS:
+                    parsed = parse_marker_token(rest)
+                    if parsed is not None:
+                        self.found.append(parsed)
+                        self._raw_found.append(rest)
+                self._marker_removed()
+            else:
+                self._plain(rest, out)
+        if self._after_marker:
+            out.append(self._before_ws + self._ws)
+            self._before_ws = ""
+            self._ws = ""
+            self._after_marker = False
+        else:
+            out.append(self._ws)
+            self._ws = ""
+        return "".join(out)
 
 
 def strip_action_markers(text: str) -> str:

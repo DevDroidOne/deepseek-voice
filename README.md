@@ -5,7 +5,7 @@ work through a physics, math, or language lesson. It listens, answers out loud i
 natural local voice, lets you interrupt mid-sentence, searches the web in the background,
 looks at your screen or book page, and draws diagrams and formulas on a **Study Board**.
 
-Version **0.1.0** · Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+Version **0.2.0** · Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
 
 > **Unofficial project.** DeepSeek Voice is independent and is not affiliated with,
 > endorsed by, or sponsored by DeepSeek, OpenCode, Anthropic, or the PolyForm Project.

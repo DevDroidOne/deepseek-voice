@@ -429,6 +429,72 @@ class SpeechChunker:
         return []
 
 
+# --------------------------------------------------------------------------- drawing-in-progress guard
+DRAWING_PENDING_LINE = "I'm still drawing it — I'll tell you when it's on the board."
+
+_CLAIM_RE = re.compile(
+    r"(?:\byou\s+should\s+see\b"
+    r"|\byou(?:'ll|\s+will)\s+see\b[^.!?\n]{0,70}\b(?:board|drawing|sketch|diagram|figure|picture|image|card|screen|page)\b"
+    r"|\byou\s+can\s+see\b[^.!?\n]{0,70}\b(?:on\s+the\s+(?:study\s+)?board|drawing|sketch|diagram|figure|picture|image|card)\b"
+    r"|\b(?:it|that|this)(?:'s|\s+is)\s+(?:now\s+)?(?:up\s+)?on\s+(?:the\s+)?(?:study\s+)?board\b"
+    r"|\bI(?:'ve|\s+have|\s+just)?\s+(?:drawn|sketched)\b"
+    r"|\bI(?:'ve|\s+have|\s+just)?\s+(?:put|placed|added)\b[^.!?\n]{0,50}\b(?:on|onto|to)\s+the\s+(?:study\s+)?board\b"
+    r"|\bthe\s+(?:study\s+)?board\s+(?:now\s+)?(?:shows|has|contains)\b"
+    r"|\bshows?\b[^.!?\n]{0,40}\bon\s+the\s+(?:study\s+)?board\b"
+    r"|\b(?:is|are)\s+(?:now\s+)?(?:up\s+)?on\s+the\s+(?:study\s+)?board\b"
+    r"|\b(?:look|take\s+a\s+look|have\s+a\s+look)\s+at\s+the\s+(?:study\s+)?board\b)",
+    re.IGNORECASE,
+)
+
+
+class DrawingClaimGuard:
+    """Rewrites claims that a still-drawing board page is already visible.
+
+    Used while a drawing job is running so the tutor says she is still drawing
+    instead of telling the user to look at a drawing that has not landed yet.
+    """
+
+    _BOUNDARY = re.compile(r"[.!?…]+[\"'”’)\]}]*\s+|\n+")
+
+    def __init__(self) -> None:
+        self._buf = ""
+        self._rewrote = False
+
+    def _clean(self, sentence: str) -> str:
+        if not _CLAIM_RE.search(sentence):
+            return sentence
+        if self._rewrote:
+            return "\n" if "\n" in sentence else ""
+        self._rewrote = True
+        if sentence.endswith("\n"):
+            return DRAWING_PENDING_LINE + "\n"
+        return DRAWING_PENDING_LINE + " "
+
+    def feed(self, delta: str) -> str:
+        if not delta:
+            return ""
+        self._buf += delta
+        out: list[str] = []
+        while True:
+            m = self._BOUNDARY.search(self._buf)
+            if m is None:
+                if len(self._buf) >= 300:
+                    cut = self._buf.rfind(" ", 120, 280)
+                    cut = cut if cut > 0 else 280
+                    out.append(self._clean(self._buf[:cut] + " "))
+                    self._buf = self._buf[cut:]
+                    continue
+                break
+            out.append(self._clean(self._buf[: m.end()]))
+            self._buf = self._buf[m.end():]
+        return "".join(out)
+
+    def flush(self) -> str:
+        rest = self._buf
+        self._buf = ""
+        return self._clean(rest) if rest else ""
+
+
 # --------------------------------------------------------------------------- language hint for TTS voice
 _SUPPORTED_AUTO_LANGS = {"es", "fr", "it", "pt", "hi"}
 

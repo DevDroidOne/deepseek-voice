@@ -2,6 +2,23 @@
 
 All notable changes to DeepSeek Voice are recorded here.
 
+## 0.2.0 — 2026-12-22
+
+- Drawing replies no longer claim the user can see a drawing while it is still being
+  generated: the prompt says it is not ready yet, and a streaming text guard rewrites
+  visible-claim sentences; a short natural notice is spoken when the page lands.
+- Hidden action markers are stripped without leaving stray blank lines or extra
+  paragraph breaks in chat replies.
+- Failed turns are now spoken with a short friendly explanation (for example when a
+  model is unavailable or OpenCode cannot be reached) instead of failing silently with
+  only a technical chat error.
+- Startup checks that the DeepSeek Flash model is available and reports OpenCode
+  connection problems with an actionable message instead of a raw network error.
+- "What's taking so long?" / "Is it done yet?" while only a drawing is running is
+  answered locally with drawing progress rather than starting a model turn.
+- Added tests for marker whitespace, the drawing claim guard, status queries during
+  drawings, spoken failures, and startup checks.
+
 ## 0.1.0 — 2026-12-22
 
 First public source release.
